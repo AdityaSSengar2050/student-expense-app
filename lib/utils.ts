@@ -10,6 +10,20 @@ export const EXPENSE_CATEGORIES = [
 
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
+export type QuickPreset = {
+  label: string;
+  description: string;
+  amount: string;
+  category: ExpenseCategory;
+};
+
+export const QUICK_EXPENSE_PRESETS: QuickPreset[] = [
+  { label: '☕ Coffee', description: 'Campus Coffee', amount: '4.50', category: 'Food' },
+  { label: '🍱 Lunch', description: 'Cafeteria Lunch', amount: '10.00', category: 'Food' },
+  { label: '🚌 Transit', description: 'Bus / Metro Ticket', amount: '2.75', category: 'Transport' },
+  { label: '📘 Study', description: 'Textbook / Notes', amount: '25.00', category: 'Books' },
+];
+
 export function formatCurrency(amount: number): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
@@ -100,6 +114,92 @@ export function exportToCSV(data: Array<Record<string, unknown>>): string {
   ];
 
   return csvRows.join('\n');
+}
+
+export type ExpenseLike = {
+  description: string;
+  amount: number;
+  category: string;
+  date: string;
+};
+
+export function buildExpensesCsv(expenses: ExpenseLike[]): string {
+  return exportToCSV(
+    expenses.map((exp) => ({
+      Description: exp.description,
+      Amount: exp.amount.toFixed(2),
+      Category: exp.category,
+      Date: toDateKey(exp.date),
+    }))
+  );
+}
+
+export function triggerCsvDownload(csvContent: string, filename: string): void {
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+export function buildExpenseEmailBody(
+  expenses: ExpenseLike[],
+  csvContent: string,
+  includeCsvInBody: boolean
+): string {
+  const total = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+  const byCategory = expenses.reduce<Record<string, number>>((acc, exp) => {
+    acc[exp.category] = (acc[exp.category] || 0) + exp.amount;
+    return acc;
+  }, {});
+
+  const categoryLines = Object.entries(byCategory)
+    .sort((a, b) => b[1] - a[1])
+    .map(([cat, amt]) => `- ${cat}: ${formatCurrency(amt)}`);
+
+  const parts = [
+    'Student Expense Tracker Report',
+    `Generated: ${format(new Date(), 'MMM dd, yyyy')}`,
+    `Expenses: ${expenses.length}`,
+    `Total Spent: ${formatCurrency(total)}`,
+    '',
+    'Category Breakdown:',
+    ...(categoryLines.length > 0 ? categoryLines : ['- None']),
+  ];
+
+  if (includeCsvInBody && csvContent) {
+    // Keep URL length within safe browser/Gmail limits.
+    const maxCsvChars = 1200;
+    const trimmedCsv =
+      csvContent.length > maxCsvChars
+        ? `${csvContent.slice(0, maxCsvChars)}\n... (truncated - attach downloaded CSV file for full rows)`
+        : csvContent;
+    parts.push('', 'CSV Data:', trimmedCsv);
+  }
+
+  parts.push('', 'Note: Attach the downloaded .csv file if needed.');
+  return parts.join('\n');
+}
+
+export function buildGmailComposeUrl(params: {
+  to: string;
+  subject: string;
+  body: string;
+}): string {
+  const search = new URLSearchParams({
+    view: 'cm',
+    fs: '1',
+    su: params.subject,
+    body: params.body,
+  });
+  if (params.to.trim()) {
+    search.set('to', params.to.trim());
+  }
+  return `https://mail.google.com/mail/?${search.toString()}`;
 }
 
 export function getWeekStart(date: Date): Date {

@@ -13,9 +13,19 @@ import {
   toDateKey,
 } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Pencil, Check, X } from 'lucide-react';
+import { Pencil, Check, X, Wallet, TrendingUp, Award, Receipt } from 'lucide-react';
 
-export function SummaryCards() {
+type SummaryCardsProps = {
+  selectedCategory: string;
+  onSelectCategory: (category: string) => void;
+  onBudgetUpdated?: (message: string) => void;
+};
+
+export function SummaryCards({
+  selectedCategory,
+  onSelectCategory,
+  onBudgetUpdated,
+}: SummaryCardsProps) {
   const { expenses, totalAmount, monthlyBudget, setMonthlyBudget } = useExpense();
   const [editingBudget, setEditingBudget] = useState(false);
   const [budgetInput, setBudgetInput] = useState('');
@@ -33,6 +43,9 @@ export function SummaryCards() {
     acc[expense.category] = (acc[expense.category] || 0) + expense.amount;
     return acc;
   }, {} as Record<string, number>);
+
+  const topCategoryEntry = Object.entries(totalByCategory).sort((a, b) => b[1] - a[1])[0];
+  const averageExpense = expenses.length > 0 ? totalAmount / expenses.length : 0;
 
   const budgetPercent =
     monthlyBudget && monthlyBudget > 0
@@ -52,64 +65,78 @@ export function SummaryCards() {
     if (!trimmed) {
       setMonthlyBudget(null);
       setEditingBudget(false);
+      onBudgetUpdated?.('Monthly budget cleared');
       return;
     }
     const parsed = parseFloat(trimmed);
     if (Number.isFinite(parsed) && parsed > 0) {
-      setMonthlyBudget(Math.round(parsed * 100) / 100);
+      const normalized = Math.round(parsed * 100) / 100;
+      setMonthlyBudget(normalized);
+      onBudgetUpdated?.(`Monthly budget set to ${formatCurrency(normalized)}`);
     }
     setEditingBudget(false);
   };
 
-  const cards = [
+  const kpiCards = [
     {
       label: 'Total Spent',
       value: formatCurrency(totalAmount),
-      subtext: `${expenses.length} ${expenses.length === 1 ? 'expense' : 'expenses'} recorded`,
+      subtext: `${expenses.length} ${expenses.length === 1 ? 'transaction' : 'transactions'}`,
       gradient: 'from-primary-500 to-primary-600',
+      Icon: Wallet,
     },
     {
-      label: 'Food',
-      value: formatCurrency(totalByCategory['Food'] || 0),
-      subtext: `${calculatePercentage(totalByCategory['Food'] || 0, totalAmount)}% of total`,
+      label: `${format(now, 'MMMM')} Spending`,
+      value: formatCurrency(thisMonthTotal),
+      subtext: monthlyBudget
+        ? `${budgetPercent}% of ${formatCurrency(monthlyBudget)} budget`
+        : 'No monthly budget set',
+      gradient: 'from-emerald-500 to-teal-600',
+      Icon: TrendingUp,
+    },
+    {
+      label: 'Top Category',
+      value: topCategoryEntry ? `${getCategoryIcon(topCategoryEntry[0])} ${topCategoryEntry[0]}` : '—',
+      subtext: topCategoryEntry
+        ? `${formatCurrency(topCategoryEntry[1])} (${calculatePercentage(topCategoryEntry[1], totalAmount)}%)`
+        : 'Add expenses to see insights',
       gradient: 'from-orange-500 to-amber-600',
+      Icon: Award,
     },
     {
-      label: 'Transport',
-      value: formatCurrency(totalByCategory['Transport'] || 0),
-      subtext: `${calculatePercentage(totalByCategory['Transport'] || 0, totalAmount)}% of total`,
-      gradient: 'from-sky-500 to-blue-600',
-    },
-    {
-      label: 'Books & Supplies',
-      value: formatCurrency(totalByCategory['Books'] || 0),
-      subtext: `${calculatePercentage(totalByCategory['Books'] || 0, totalAmount)}% of total`,
-      gradient: 'from-emerald-500 to-green-600',
+      label: 'Average Expense',
+      value: formatCurrency(averageExpense),
+      subtext: expenses.length > 0 ? 'Per recorded entry' : 'No entries yet',
+      gradient: 'from-violet-500 to-purple-600',
+      Icon: Receipt,
     },
   ];
 
   return (
     <div className="space-y-4 mb-6">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {cards.map((item) => (
+        {kpiCards.map(({ label, value, subtext, gradient, Icon }) => (
           <div
-            key={item.label}
-            className={`bg-gradient-to-r ${item.gradient} text-white rounded-xl p-5 shadow-md`}
+            key={label}
+            className={`bg-gradient-to-br ${gradient} text-white rounded-2xl p-5 shadow-md transition-transform duration-200 hover:-translate-y-0.5`}
           >
-            <p className="text-sm font-medium opacity-90">{item.label}</p>
-            <p className="text-2xl font-bold mt-1">{item.value}</p>
-            <p className="text-xs opacity-85 mt-1">{item.subtext}</p>
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold uppercase tracking-wide opacity-90">{label}</p>
+              <Icon className="h-4 w-4 opacity-80" />
+            </div>
+            <p className="text-2xl font-bold mt-2 truncate">{value}</p>
+            <p className="text-xs opacity-85 mt-1 truncate">{subtext}</p>
           </div>
         ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Monthly Budget Card */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-100 dark:border-gray-700 p-5">
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200/80 dark:border-gray-700 p-5">
           <div className="flex items-center justify-between mb-2">
             <div>
-              <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
-                This Month ({format(now, 'MMMM')})
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                Monthly Budget ({format(now, 'MMM yyyy')})
               </p>
               <p className="text-xl font-bold text-gray-900 dark:text-white mt-0.5">
                 {formatCurrency(thisMonthTotal)}
@@ -128,7 +155,7 @@ export function SummaryCards() {
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
               >
                 <Pencil className="h-3.5 w-3.5" />
-                {monthlyBudget ? 'Edit Budget' : 'Set Budget'}
+                {monthlyBudget ? 'Edit' : 'Set Budget'}
               </button>
             )}
           </div>
@@ -142,6 +169,7 @@ export function SummaryCards() {
                 value={budgetInput}
                 onChange={(e) => setBudgetInput(e.target.value)}
                 placeholder="Monthly budget ($)"
+                aria-label="Monthly budget amount"
                 className="flex-1 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
               <button
@@ -162,7 +190,7 @@ export function SummaryCards() {
             </form>
           ) : monthlyBudget ? (
             <div className="mt-3">
-              <div className="w-full h-2.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+              <div className="w-full h-2.5 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
                     isOverBudget ? 'bg-danger-500' : 'bg-primary-500'
@@ -171,7 +199,7 @@ export function SummaryCards() {
                 />
               </div>
               <p
-                className={`text-xs mt-1.5 font-medium ${
+                className={`text-xs mt-2 font-medium ${
                   isOverBudget
                     ? 'text-danger-600 dark:text-danger-400'
                     : 'text-gray-500 dark:text-gray-400'
@@ -183,38 +211,55 @@ export function SummaryCards() {
               </p>
             </div>
           ) : (
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-3">
-              Set a monthly spending limit to track how much you have left.
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-3 leading-relaxed">
+              Set a monthly spending target to track how much allowance or budget remains.
             </p>
           )}
         </div>
 
-        {/* Category Breakdown */}
-        <div className="lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-100 dark:border-gray-700 p-5">
-          <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-3">
-            Spending by Category
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
+        {/* Interactive Category Breakdown */}
+        <div className="lg:col-span-2 bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200/80 dark:border-gray-700 p-5">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+              Spending by Category
+            </h3>
+            <span className="text-xs text-gray-400 dark:text-gray-500">
+              Click a category to filter
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {EXPENSE_CATEGORIES.map((category) => {
               const amount = totalByCategory[category] || 0;
               const pct = calculatePercentage(amount, totalAmount);
+              const isSelected = selectedCategory === category;
+
               return (
-                <div key={category}>
-                  <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-medium text-gray-700 dark:text-gray-200">
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => onSelectCategory(isSelected ? 'All' : category)}
+                  className={`text-left p-2.5 rounded-xl border transition-all ${
+                    isSelected
+                      ? 'border-primary-500 bg-primary-50/70 dark:bg-primary-900/20 ring-1 ring-primary-500/30'
+                      : 'border-transparent hover:bg-gray-50 dark:hover:bg-gray-700/50'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-xs mb-1.5">
+                    <span className="font-medium text-gray-800 dark:text-gray-200">
                       {getCategoryIcon(category)} {category}
                     </span>
-                    <span className="text-gray-600 dark:text-gray-300 font-medium">
-                      {formatCurrency(amount)} ({pct}%)
+                    <span className="text-gray-600 dark:text-gray-300 font-semibold">
+                      {formatCurrency(amount)}{' '}
+                      <span className="font-normal text-gray-400">({pct}%)</span>
                     </span>
                   </div>
                   <div className="w-full h-1.5 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${getCategoryBarColor(category)}`}
+                      className={`h-full rounded-full transition-all duration-300 ${getCategoryBarColor(category)}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
