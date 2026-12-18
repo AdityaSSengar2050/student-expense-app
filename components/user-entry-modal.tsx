@@ -47,7 +47,6 @@ export function UserEntryModal({
   const [ownerGmail, setOwnerGmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showOwnerSetting, setShowOwnerSetting] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -302,32 +301,24 @@ export function UserEntryModal({
               />
             </div>
 
-            <div className="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setShowOwnerSetting((prev) => !prev)}
-                className="w-full px-3.5 py-2 flex items-center justify-between text-xs font-medium bg-gray-50 dark:bg-gray-900/40 text-gray-700 dark:text-gray-300"
+            <div>
+              <label
+                htmlFor="owner-gmail"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
               >
-                <span>Owner Notification Gmail {ownerGmail ? `(${ownerGmail})` : '(Optional)'}</span>
-                <span className="text-primary-600 dark:text-primary-400">
-                  {showOwnerSetting ? 'Hide' : 'Edit'}
-                </span>
-              </button>
-              {showOwnerSetting && (
-                <div className="p-3 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 space-y-1.5">
-                  <input
-                    type="email"
-                    value={ownerGmail}
-                    onChange={(e) => saveOwnerGmail(e.target.value)}
-                    placeholder="your-owner-gmail@gmail.com"
-                    aria-label="Owner notification Gmail"
-                    className="w-full px-3 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                  />
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                    When EmailJS is configured (in Send to Gmail or env vars), new user entries automatically email this Gmail.
-                  </p>
-                </div>
-              )}
+                Owner Notification Gmail <span className="text-xs font-normal text-gray-400">(Optional)</span>
+              </label>
+              <input
+                id="owner-gmail"
+                type="email"
+                value={ownerGmail}
+                onChange={(e) => saveOwnerGmail(e.target.value)}
+                placeholder="owner@gmail.com"
+                className="w-full px-3.5 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500"
+              />
+              <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">
+                New user entries automatically notify this Gmail when EmailJS is configured.
+              </p>
             </div>
 
             <button
