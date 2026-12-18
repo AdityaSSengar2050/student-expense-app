@@ -3,12 +3,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Expense } from './expense-context';
 import {
+  EMAILJS_STORAGE_KEY,
   EmailJsConfig,
   buildExpenseEmailBody,
   buildExpensesCsv,
   buildGmailComposeUrl,
   formatCurrency,
-  sendCsvViaEmailJs,
+  getStoredEmailJsConfig,
+  hasCompleteEmailJsConfig,
+  sendEmailViaEmailJs,
   triggerCsvDownload,
 } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -25,17 +28,6 @@ import {
 } from 'lucide-react';
 
 const RECIPIENT_STORAGE_KEY = 'student_gmail_recipient';
-const EMAILJS_STORAGE_KEY = 'student_emailjs_config';
-
-const ENV_EMAILJS_CONFIG: EmailJsConfig = {
-  serviceId: process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || '',
-  templateId: process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || '',
-  publicKey: process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || '',
-};
-
-function hasCompleteConfig(cfg: EmailJsConfig): boolean {
-  return Boolean(cfg.serviceId.trim() && cfg.templateId.trim() && cfg.publicKey.trim());
-}
 
 type GmailExportModalProps = {
   isOpen: boolean;
@@ -59,7 +51,11 @@ export function GmailExportModal({
   const [includeCsvInBody, setIncludeCsvInBody] = useState(true);
   const [canShareFile, setCanShareFile] = useState(false);
   const [showDirectSettings, setShowDirectSettings] = useState(false);
-  const [config, setConfig] = useState<EmailJsConfig>(ENV_EMAILJS_CONFIG);
+  const [config, setConfig] = useState<EmailJsConfig>({
+    serviceId: '',
+    templateId: '',
+    publicKey: '',
+  });
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
 
@@ -67,18 +63,7 @@ export function GmailExportModal({
     try {
       const savedRecipient = localStorage.getItem(RECIPIENT_STORAGE_KEY);
       if (savedRecipient) setRecipient(savedRecipient);
-
-      if (!hasCompleteConfig(ENV_EMAILJS_CONFIG)) {
-        const savedCfg = localStorage.getItem(EMAILJS_STORAGE_KEY);
-        if (savedCfg) {
-          const parsed = JSON.parse(savedCfg) as Partial<EmailJsConfig>;
-          setConfig({
-            serviceId: parsed.serviceId || '',
-            templateId: parsed.templateId || '',
-            publicKey: parsed.publicKey || '',
-          });
-        }
-      }
+      setConfig(getStoredEmailJsConfig());
     } catch {
       // Ignore storage access errors.
     }
@@ -100,7 +85,7 @@ export function GmailExportModal({
   const csvContent = useMemo(() => buildExpensesCsv(targetExpenses), [targetExpenses]);
   const filename = `expenses-${format(new Date(), 'yyyy-MM-dd')}.csv`;
   const totalAmount = targetExpenses.reduce((sum, exp) => sum + exp.amount, 0);
-  const directSendReady = hasCompleteConfig(config);
+  const directSendReady = hasCompleteEmailJsConfig(config);
 
   useEffect(() => {
     if (typeof navigator === 'undefined' || !navigator.canShare || !csvContent) {
@@ -132,7 +117,7 @@ export function GmailExportModal({
   const saveDirectConfig = (next: EmailJsConfig) => {
     setConfig(next);
     try {
-      if (hasCompleteConfig(next)) {
+      if (hasCompleteEmailJsConfig(next)) {
         localStorage.setItem(EMAILJS_STORAGE_KEY, JSON.stringify(next));
       } else {
         localStorage.removeItem(EMAILJS_STORAGE_KEY);
@@ -161,7 +146,7 @@ export function GmailExportModal({
     if (directSendReady) {
       setIsSending(true);
       try {
-        await sendCsvViaEmailJs({
+        await sendEmailViaEmailJs({
           config,
           toEmail: cleanRecipient,
           subject,

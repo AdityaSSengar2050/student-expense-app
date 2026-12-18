@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ExpenseProvider, useExpense, Expense } from './expense-context';
 import { ThemeToggle } from './theme-toggle';
 import { AddExpenseForm } from './add-expense-form';
@@ -8,10 +8,14 @@ import { ExpenseList } from './expense-list';
 import { SummaryCards } from './summary-cards';
 import { FilterBar, SortOption } from './filter-bar';
 import { GmailExportModal } from './gmail-export-modal';
+import { UserEntryModal, AppUser } from './user-entry-modal';
 import { Toast, ToastMessage } from './toast';
 import { buildExpensesCsv, formatCurrency, toDateKey, triggerCsvDownload } from '@/lib/utils';
-import { FileDown, Mail, Trash2 } from 'lucide-react';
+import { FileDown, Mail, Trash2, UserCircle2 } from 'lucide-react';
 import { format } from 'date-fns';
+
+const CURRENT_USER_KEY = 'student_current_user';
+const USER_HISTORY_KEY = 'student_user_history';
 
 function DashboardContent() {
   const [startDate, setStartDate] = useState('');
@@ -22,12 +26,61 @@ function DashboardContent() {
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [isGmailModalOpen, setIsGmailModalOpen] = useState(false);
+  const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
+  const [userHistory, setUserHistory] = useState<AppUser[]>([]);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const { expenses, totalAmount, isLoaded, deleteExpense, clearAllExpenses } = useExpense();
 
+  useEffect(() => {
+    try {
+      const savedUser = localStorage.getItem(CURRENT_USER_KEY);
+      const savedHistory = localStorage.getItem(USER_HISTORY_KEY);
+      if (savedHistory) {
+        const parsedHistory = JSON.parse(savedHistory);
+        if (Array.isArray(parsedHistory)) {
+          setUserHistory(parsedHistory);
+        }
+      }
+      if (savedUser) {
+        setCurrentUser(JSON.parse(savedUser) as AppUser);
+      } else {
+        setIsUserModalOpen(true);
+      }
+    } catch {
+      // Ignore storage access errors.
+    }
+  }, []);
+
   const notify = (text: string, tone: 'success' | 'info' = 'success') => {
     setToast({ id: Date.now(), text, tone });
+  };
+
+  const handleUserRegistered = (user: AppUser) => {
+    setCurrentUser(user);
+    setUserHistory((prev) => {
+      const next = [user, ...prev];
+      try {
+        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+        localStorage.setItem(USER_HISTORY_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage access errors.
+      }
+      return next;
+    });
+  };
+
+  const handleMarkUserNotified = (userId: string) => {
+    setUserHistory((prev) => {
+      const next = prev.map((u) => (u.id === userId ? { ...u, notifiedOwner: true } : u));
+      try {
+        localStorage.setItem(USER_HISTORY_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage access errors.
+      }
+      return next;
+    });
   };
 
   const hasActiveFilters =
@@ -116,12 +169,31 @@ function DashboardContent() {
                 </span>
               </div>
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                Track daily spending, manage your monthly budget, and export or email CSV reports
+                {currentUser
+                  ? `Welcome, ${currentUser.name} (${currentUser.email})`
+                  : 'Track daily spending, manage your monthly budget, and export or email CSV reports'}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsUserModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors text-xs sm:text-sm font-medium"
+              title="User profile & new user log"
+            >
+              <UserCircle2 className="h-4 w-4" />
+              <span className="hidden sm:inline">
+                {currentUser ? currentUser.name : 'New User'}
+              </span>
+              {userHistory.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-primary-100 dark:bg-primary-900/60 text-primary-700 dark:text-primary-200">
+                  {userHistory.length}
+                </span>
+              )}
+            </button>
+
             {expenses.length > 0 && (
               confirmClearAll ? (
                 <div className="flex items-center gap-1.5">
@@ -233,6 +305,17 @@ function DashboardContent() {
         allExpenses={expenses}
         filteredExpenses={visibleExpenses}
         hasActiveFilters={hasActiveFilters}
+        onNotify={notify}
+      />
+
+      <UserEntryModal
+        isOpen={isUserModalOpen}
+        canClose={true}
+        currentUser={currentUser}
+        userHistory={userHistory}
+        onClose={() => setIsUserModalOpen(false)}
+        onUserRegistered={handleUserRegistered}
+        onMarkUserNotified={handleMarkUserNotified}
         onNotify={notify}
       />
 

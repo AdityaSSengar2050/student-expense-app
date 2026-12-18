@@ -208,7 +208,54 @@ export type EmailJsConfig = {
   publicKey: string;
 };
 
-export async function sendCsvViaEmailJs(params: {
+export const EMAILJS_STORAGE_KEY = 'student_emailjs_config';
+export const OWNER_GMAIL_STORAGE_KEY = 'student_owner_gmail';
+
+export function getStoredEmailJsConfig(): EmailJsConfig {
+  const envConfig: EmailJsConfig = {
+    serviceId: process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || '',
+    templateId: process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || '',
+    publicKey: process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || '',
+  };
+  if (hasCompleteEmailJsConfig(envConfig)) {
+    return envConfig;
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      const saved = localStorage.getItem(EMAILJS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<EmailJsConfig>;
+        return {
+          serviceId: parsed.serviceId || '',
+          templateId: parsed.templateId || '',
+          publicKey: parsed.publicKey || '',
+        };
+      }
+    } catch {
+      // Ignore storage access errors.
+    }
+  }
+  return envConfig;
+}
+
+export function getStoredOwnerGmail(): string {
+  const envOwner = process.env.NEXT_PUBLIC_OWNER_GMAIL || '';
+  if (envOwner.trim()) return envOwner.trim();
+  if (typeof window !== 'undefined') {
+    try {
+      return localStorage.getItem(OWNER_GMAIL_STORAGE_KEY) || '';
+    } catch {
+      // Ignore storage access errors.
+    }
+  }
+  return '';
+}
+
+export function hasCompleteEmailJsConfig(cfg: EmailJsConfig): boolean {
+  return Boolean(cfg.serviceId.trim() && cfg.templateId.trim() && cfg.publicKey.trim());
+}
+
+export async function sendEmailViaEmailJs(params: {
   config: EmailJsConfig;
   toEmail: string;
   subject: string;
