@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import {
-  OWNER_GMAIL_STORAGE_KEY,
   buildGmailComposeUrl,
   exportToCSV,
   getStoredEmailJsConfig,
@@ -44,7 +43,6 @@ export function UserEntryModal({
 }: UserEntryModalProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [ownerGmail, setOwnerGmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -53,7 +51,6 @@ export function UserEntryModal({
     setName('');
     setEmail('');
     setError(null);
-    setOwnerGmail(getStoredOwnerGmail());
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && canClose) onClose();
@@ -63,19 +60,6 @@ export function UserEntryModal({
   }, [isOpen, canClose, onClose]);
 
   if (!isOpen) return null;
-
-  const saveOwnerGmail = (value: string) => {
-    setOwnerGmail(value);
-    try {
-      if (value.trim()) {
-        localStorage.setItem(OWNER_GMAIL_STORAGE_KEY, value.trim());
-      } else {
-        localStorage.removeItem(OWNER_GMAIL_STORAGE_KEY);
-      }
-    } catch {
-      // Ignore storage access errors.
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,7 +91,7 @@ export function UserEntryModal({
     };
 
     const cfg = getStoredEmailJsConfig();
-    const targetOwner = ownerGmail.trim() || getStoredOwnerGmail();
+    const targetOwner = getStoredOwnerGmail();
     const csvRow = exportToCSV([
       {
         Name: cleanName,
@@ -153,7 +137,7 @@ export function UserEntryModal({
 
   const handleSaveUsersToGmail = async () => {
     if (userHistory.length === 0) return;
-    const targetOwner = ownerGmail.trim() || getStoredOwnerGmail();
+    const targetOwner = getStoredOwnerGmail();
     const csvData = exportToCSV(
       userHistory.map((u) => ({
         Name: u.name,
@@ -299,26 +283,6 @@ export function UserEntryModal({
                 placeholder="student@gmail.com"
                 className="w-full px-3.5 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
-            </div>
-
-            <div>
-              <label
-                htmlFor="owner-gmail"
-                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-              >
-                Owner Notification Gmail <span className="text-xs font-normal text-gray-400">(Optional)</span>
-              </label>
-              <input
-                id="owner-gmail"
-                type="email"
-                value={ownerGmail}
-                onChange={(e) => saveOwnerGmail(e.target.value)}
-                placeholder="owner@gmail.com"
-                className="w-full px-3.5 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500"
-              />
-              <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">
-                New user entries automatically notify this Gmail when EmailJS is configured.
-              </p>
             </div>
 
             <button
