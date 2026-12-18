@@ -71,7 +71,7 @@ export function AddExpenseForm({
     }
 
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      setError('Please enter an amount greater than $0.00.');
+      setError('Please enter an amount greater than ₹0.00.');
       return;
     }
 
@@ -173,7 +173,7 @@ export function AddExpenseForm({
             htmlFor="amount"
             className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1.5"
           >
-            Amount ($)
+            Amount (₹)
           </label>
           <input
             type="number"

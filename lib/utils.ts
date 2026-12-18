@@ -18,16 +18,16 @@ export type QuickPreset = {
 };
 
 export const QUICK_EXPENSE_PRESETS: QuickPreset[] = [
-  { label: '☕ Coffee', description: 'Campus Coffee', amount: '4.50', category: 'Food' },
-  { label: '🍱 Lunch', description: 'Cafeteria Lunch', amount: '10.00', category: 'Food' },
-  { label: '🚌 Transit', description: 'Bus / Metro Ticket', amount: '2.75', category: 'Transport' },
-  { label: '📘 Study', description: 'Textbook / Notes', amount: '25.00', category: 'Books' },
+  { label: '☕ Coffee', description: 'Campus Coffee', amount: '40', category: 'Food' },
+  { label: '🍱 Lunch', description: 'Cafeteria Lunch', amount: '120', category: 'Food' },
+  { label: '🚌 Transit', description: 'Bus / Metro Ticket', amount: '30', category: 'Transport' },
+  { label: '📘 Study', description: 'Textbook / Notes', amount: '250', category: 'Books' },
 ];
 
 export function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'INR',
   }).format(amount);
 }
 
@@ -200,6 +200,43 @@ export function buildGmailComposeUrl(params: {
     search.set('to', params.to.trim());
   }
   return `https://mail.google.com/mail/?${search.toString()}`;
+}
+
+export type EmailJsConfig = {
+  serviceId: string;
+  templateId: string;
+  publicKey: string;
+};
+
+export async function sendCsvViaEmailJs(params: {
+  config: EmailJsConfig;
+  toEmail: string;
+  subject: string;
+  message: string;
+  csvData: string;
+  filename: string;
+}): Promise<void> {
+  const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      service_id: params.config.serviceId,
+      template_id: params.config.templateId,
+      user_id: params.config.publicKey,
+      template_params: {
+        to_email: params.toEmail,
+        subject: params.subject,
+        message: params.message,
+        csv_data: params.csvData,
+        filename: params.filename,
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text().catch(() => '');
+    throw new Error(errorText || `Email service returned ${response.status}`);
+  }
 }
 
 export function getWeekStart(date: Date): Date {

@@ -168,7 +168,7 @@ export function SummaryCards({
                 min="0"
                 value={budgetInput}
                 onChange={(e) => setBudgetInput(e.target.value)}
-                placeholder="Monthly budget ($)"
+                placeholder="Monthly budget (₹)"
                 aria-label="Monthly budget amount"
                 className="flex-1 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
