@@ -31,8 +31,8 @@ A free, open-source student expense tracking web application built with Next.js 
 ### Installation
 
 ```bash
-git clone https://github.com/yourusername/student-expense-tracker.git
-cd student-expense-tracker
+git clone https://github.com/AdityaSSengar2050/student-expense-app.git
+cd student-expense-app
 npm install
 ```
 
@@ -53,25 +53,46 @@ npm run start
 
 ## Deployment
 
-This app is designed to be deployed entirely free on GitHub Pages!
+### Option 1: Vercel (Recommended)
 
-1. Push to a GitHub repository (public for free GitHub Pages hosting)
+Vercel provides the best developer experience for Next.js apps:
+
+1. Push to a GitHub repository
+2. Go to [Vercel Dashboard](https://vercel.com/dashboard)
+3. Click "Add New Project"
+4. Import your GitHub repository
+5. Vercel will automatically detect Next.js and deploy
+6. Your app will be available at `https://student-expense-tracker.vercel.app` (or your custom domain)
+
+**Or use the Vercel CLI:**
+```bash
+npm i -g vercel
+vercel
+```
+
+### Option 2: GitHub Pages (Free)
+
+This app uses static export (`output: 'export'`) so it can be deployed to GitHub Pages:
+
+1. Push to a GitHub repository
 2. Go to Settings > Pages
 3. Select "GitHub Actions" as the source
-4. Configure the `gh-pages` branch
+4. The workflow in `.github/workflows/deploy.yml` will automatically build and deploy
+5. Your app will be available at `https://AdityaSSengar2050.github.io/student-expense-app`
 
 ## Project Structure
 
 ```
 student-expense-app/
 ├── app/                    # Next.js App Router
-│   ├── api/               # API routes (localStorage operations)
+│   ├── favicon.ico        # App icon
 │   ├── globals.css        # Global styles
 │   ├── layout.tsx         # Root layout
 │   └── page.tsx           # Main page
 ├── components/            # React components
 │   ├── add-expense-form.tsx
 │   ├── expense-card.tsx
+│   ├── expense-context.tsx
 │   ├── expense-dashboard.tsx
 │   ├── expense-list.tsx
 │   ├── filter-bar.tsx
